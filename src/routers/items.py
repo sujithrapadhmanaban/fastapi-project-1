@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from src.schemas.item import ItemCreate, ItemResponse
 
 from src.services.item_service import (
@@ -14,6 +14,8 @@ from src.services.cache_service import (
     set_cache,
     delete_cache
 )
+
+from src.middleware.security import rate_limiter  # 🚦 added
 
 from src.core.errors import (
     AppException,
@@ -46,8 +48,8 @@ async def create_item(data: ItemCreate):
         raise HTTPException(status_code=400, detail=e.message)
 
 
-# ✅ GET ALL (🔥 CACHE ADDED)
-@router.get("/items")
+# ✅ GET ALL (🔥 CACHE + 🚦 RATE LIMIT)
+@router.get("/items", dependencies=[Depends(rate_limiter)])
 async def get_items():
     try:
         cache_key = "items_list"
@@ -69,8 +71,8 @@ async def get_items():
         raise HTTPException(status_code=400, detail=e.message)
 
 
-# ✅ GET BY ID (🔥 CACHE ADDED)
-@router.get("/items/{item_id}", response_model=ItemResponse)
+# ✅ GET BY ID (🔥 CACHE + 🚦 RATE LIMIT)
+@router.get("/items/{item_id}", response_model=ItemResponse, dependencies=[Depends(rate_limiter)])
 async def get_item(item_id: str):
     try:
         cache_key = f"item_{item_id}"
